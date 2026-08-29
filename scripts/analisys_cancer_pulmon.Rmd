@@ -1,0 +1,101 @@
+---
+title: "hola"
+author: "damigonzalez"
+date: "2026-08-29"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+##Cargar librería
+
+```{r cars}
+library(ggplot2)
+library(dplyr)
+```
+#1. Cargar los datos
+
+```{r pressure, echo=FALSE}
+metadata = read.delim("../clases_magister/dataset/clinical_data.tsv", na.strings="NA")
+metadata
+```
+#2. Cargar archivo de mutaciones
+```{r}
+mutaciones = read.delim("results/coding_mutations.tsv", na.strings = "NA")
+mutaciones
+```
+
+#3.Seleccionar metadata util
+
+```{r}
+vista_metadata = metadata %>% select(patient_id, age_at_diagnosis,sex,smoking_history,smoking_pack_years, pathologic_stage)
+
+vista_metadata
+```
+
+#4. Actualizar info metadata
+```{r}
+metadata = metadata %>% 
+  mutate(tabaquismo = recode(smoking_history, "Lifelong non-smoker" = "Nunca fumó",
+                             "Current smoker" ="Fumador actual",
+                             "Former smoker, quit >15 years" = "Exfumador antiguo",
+                             "Former smoker, quit <=15 years" = "Exfumador reciente"
+                                                   ))
+
+metadata
+```
+##5. Explorar metadata
+
+```{r}
+conteo_tabaquismo = metadata %>% count(tabaquismo)
+conteo_tabaquismo
+```
+
+```{r}
+conteo_sexo = metadata %>% count(sex)
+conteo_sexo
+```
+
+```{r}
+conteo_estadio = metadata %>% count(pathologic_stage)
+conteo_estadio
+```
+##Graficar datos
+```{r}
+ggplot(metadata, aes(x=tabaquismo, fill=tabaquismo))+
+  geom_bar()+
+  coord_flip()+
+  labs(title="Historia de tabaquismo",
+  x="Categoria",
+  y="Numero de Pacientes")
+```
+```{r}
+ggplot(metadata, aes(x=age_at_diagnosis))+
+  geom_histogram(binwidth = 5, fill = "blue",color="black")+
+  labs(title = "Edad de diagnostico", x= "Edad", y = "Numero de pacientes")+ theme_minimal()
+```
+###REVISAR MUTACIONES
+```{r}
+mutaciones = read.delim("results/coding_mutations.tsv")
+mutaciones
+```
+```{r}
+mutaciones_paciente = mutaciones %>% count(sample_id, name ="numero_snv")
+mutaciones_paciente
+```
+
+```{r}
+datos = metadata %>% left_join(mutaciones_paciente, by = "sample_id")
+datos
+```
+
+```{r}
+ggplot(datos, aes(x=tabaquismo, y = numero_snv, fill = tabaquismo)) +
+  geom_boxplot()+
+  coord_flip() +
+  labs(title="Variantes vs historia tabaquiamo", x= "Categoria", y ="numero mutaciones")+
+  theme_minimal()
+```
+
